@@ -2,7 +2,7 @@ name: community-post-notify
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # 10분마다 (GitHub 사정으로 몇 분 늦을 수 있음)
+    - cron: "*/5 * * * *"    # 5분마다 (GitHub 최소 간격) (GitHub 사정으로 몇 분 늦을 수 있음)
   workflow_dispatch:
     inputs:
       test_telegram:
