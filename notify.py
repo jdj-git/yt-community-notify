@@ -279,6 +279,14 @@ def creator_comments_on(page_url, endpoint, channel_id):
         for c in comment_entities(rresp).values():
             c["parent"] = tid
             ents.setdefault(c["id"], c)
+    if os.environ.get("DEBUG_COMMENTS") == "1":
+        for c in ents.values():
+            print("    DBG", c["channel"], c["author"], "답글" if c.get("parent") else "", c["text"][:30].replace("\n", " "))
+        for d in walk(resp):
+            p = d.get("commentEntityPayload")
+            if isinstance(p, dict):
+                print("    DBG author keys:", json.dumps(p.get("author"), ensure_ascii=False)[:400])
+                break
     print(f"  {page_url}: 정렬토큰={'있음' if sort_tok else '없음'}, 댓글 {len(ents)}개 로드")
     mine = []
     for c in ents.values():
