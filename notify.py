@@ -287,6 +287,13 @@ def creator_comments_on(page_url, endpoint, channel_id):
             if isinstance(p, dict):
                 print("    DBG author keys:", json.dumps(p.get("author"), ensure_ascii=False)[:400])
                 break
+    if os.environ.get("DEBUG_COMMENTS") == "1":
+        ths = [d["commentThreadRenderer"] for d in walk(resp) if isinstance(d.get("commentThreadRenderer"), dict)]
+        withrep = [t for t in ths if t.get("replies")]
+        print("    DBG threads", len(ths), "with replies", len(withrep), "thread keys", list(ths[0].keys()) if ths else None)
+        if withrep:
+            rep = withrep[0]["replies"]
+            print("    DBG replies:", json.dumps(rep, ensure_ascii=False)[:1500])
     print(f"  {page_url}: 정렬토큰={'있음' if sort_tok else '없음'}, 댓글 {len(ents)}개 로드")
     mine = []
     for c in ents.values():
