@@ -3,7 +3,12 @@ name: community-post-notify
 on:
   schedule:
     - cron: "*/10 * * * *"   # 10분마다 (GitHub 사정으로 몇 분 늦을 수 있음)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      test_telegram:
+        description: "텔레그램 테스트 메시지 보내기"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -28,6 +33,7 @@ jobs:
           CHANNEL_HANDLE: us_stock_option
           COMMENT_POSTS: "5"
           COMMENT_VIDEOS: "5"
+          TEST_TELEGRAM: ${{ inputs.test_telegram && '1' || '0' }}
         run: python notify.py
       - name: Save seen post IDs
         run: |

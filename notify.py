@@ -262,6 +262,7 @@ def creator_comments_on(page_url, endpoint, channel_id):
     data = extract_initial_data(fetch_html(page_url))
     tok = comment_section_token(data)
     if not tok:
+        print(f"  {page_url}: 댓글 영역 토큰 없음")
         return []
     resp = innertube(endpoint, tok)
     sort_tok = newest_sort_token(resp)
@@ -278,6 +279,7 @@ def creator_comments_on(page_url, endpoint, channel_id):
         for c in comment_entities(rresp).values():
             c["parent"] = tid
             ents.setdefault(c["id"], c)
+    print(f"  {page_url}: 정렬토큰={'있음' if sort_tok else '없음'}, 댓글 {len(ents)}개 로드")
     mine = []
     for c in ents.values():
         if c["channel"] == channel_id:
@@ -339,6 +341,10 @@ def collect_comments(posts, channel_id):
 # ---------------------------------------------------------------- 실행
 
 def main():
+    if os.environ.get("TEST_TELEGRAM") == "1":
+        tg("sendMessage", {"chat_id": os.environ["TELEGRAM_CHAT_ID"],
+                           "text": f"✅ 테스트: @{CHANNEL} 알림 봇 연결이 정상입니다."})
+        print("텔레그램 테스트 메시지 전송 완료")
     html = fetch_html(POSTS_URL)
     posts = find_posts(extract_initial_data(html))
     if not posts:
