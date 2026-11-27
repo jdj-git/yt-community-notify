@@ -33,7 +33,6 @@ jobs:
           CHANNEL_HANDLE: us_stock_option
           COMMENT_POSTS: "5"
           COMMENT_VIDEOS: "5"
-          DEBUG_COMMENTS: "1"
           TEST_TELEGRAM: ${{ inputs.test_telegram && '1' || '0' }}
         run: python notify.py
       - name: Save seen post IDs

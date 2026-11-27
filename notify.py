@@ -264,12 +264,17 @@ def creator_comments_on(page_url, endpoint, channel_id):
     if not tok:
         print(f"  {page_url}: 댓글 영역 토큰 없음")
         return []
-    resp = innertube(endpoint, tok)
-    sort_tok = newest_sort_token(resp)
+    top = innertube(endpoint, tok)  # 기본 정렬(인기순): 고정 댓글, 유튜버가 답한 스레드가 위로 옴
+    responses = [top]
+    sort_tok = newest_sort_token(top)
     if sort_tok:
-        resp = innertube(endpoint, sort_tok)
-    ents = comment_entities(resp)
-    for tid, rtok in creator_reply_tokens(resp, max_threads=15):
+        responses.append(innertube(endpoint, sort_tok))  # 최신순
+    ents, reply_tokens = {}, {}
+    for resp in responses:
+        ents.update(comment_entities(resp))
+        for tid, rtok in creator_reply_tokens(resp, max_threads=15):
+            reply_tokens.setdefault(tid, rtok)
+    for tid, rtok in list(reply_tokens.items())[:25]:
         time.sleep(0.5)
         try:
             rresp = innertube(endpoint, rtok)
@@ -279,22 +284,7 @@ def creator_comments_on(page_url, endpoint, channel_id):
         for c in comment_entities(rresp).values():
             c["parent"] = tid
             ents.setdefault(c["id"], c)
-    if os.environ.get("DEBUG_COMMENTS") == "1":
-        for c in ents.values():
-            print("    DBG", c["channel"], c["author"], "답글" if c.get("parent") else "", c["text"][:30].replace("\n", " "))
-        for d in walk(resp):
-            p = d.get("commentEntityPayload")
-            if isinstance(p, dict):
-                print("    DBG author keys:", json.dumps(p.get("author"), ensure_ascii=False)[:400])
-                break
-    if os.environ.get("DEBUG_COMMENTS") == "1":
-        ths = [d["commentThreadRenderer"] for d in walk(resp) if isinstance(d.get("commentThreadRenderer"), dict)]
-        withrep = [t for t in ths if t.get("replies")]
-        print("    DBG threads", len(ths), "with replies", len(withrep), "thread keys", list(ths[0].keys()) if ths else None)
-        if withrep:
-            rep = withrep[0]["replies"]
-            print("    DBG replies:", json.dumps(rep, ensure_ascii=False)[:1500])
-    print(f"  {page_url}: 정렬토큰={'있음' if sort_tok else '없음'}, 댓글 {len(ents)}개 로드")
+    print(f"  {page_url}: 댓글/답글 {len(ents)}개 확인")
     mine = []
     for c in ents.values():
         if c["channel"] == channel_id:
